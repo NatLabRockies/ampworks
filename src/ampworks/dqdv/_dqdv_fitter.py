@@ -19,10 +19,12 @@ if TYPE_CHECKING:  # pragma: no cover
 
 
 class DqdvFitter:
-
     def __init__(
-        self, neg: pd.DataFrame = None, pos: pd.DataFrame = None,
-        cell: pd.DataFrame = None, cost_terms: str | list[str] = 'all',
+        self,
+        neg: pd.DataFrame = None,
+        pos: pd.DataFrame = None,
+        cell: pd.DataFrame = None,
+        cost_terms: str | list[str] = 'all',
     ) -> None:
         """
         Wrapper for dQdV fitting.
@@ -137,7 +139,7 @@ class DqdvFitter:
         self._ocv_c, self._dvdq_c = self._build_splines(self._cell, 'cell')
 
         if self._initialized['cell']:
-            self._soc = np.linspace(0., 1., 201)
+            self._soc = np.linspace(0.0, 1.0, 201)
 
             self._volt_data = self._ocv_c(self._soc)
             self._dvdq_data = self._dvdq_c(self._soc)
@@ -167,14 +169,18 @@ class DqdvFitter:
             raise TypeError("cost_terms must be a string or Sequence[str].")
 
         if len(value) == 0:
-            raise ValueError("cost_terms is empty. Set to either 'all' or a"
-                             f" subset of of {options}.")
+            raise ValueError(
+                "cost_terms is empty. Set to either 'all' or a"
+                f" subset of of {options}."
+            )
 
         if not set(value).issubset(options):
-            raise ValueError("cost_terms has at least one invalid value. It"
-                             f" can only be 'all' or a subset of {options}.")
+            raise ValueError(
+                "cost_terms has at least one invalid value. It"
+                f" can only be 'all' or a subset of {options}."
+            )
 
-        self._cost_terms = value
+        self._cost_terms = list(set(value))  # no duplicates
 
     def _check_dataframe(self, df: pd.DataFrame, which: str) -> pd.DataFrame:
         """
@@ -284,8 +290,10 @@ class DqdvFitter:
         """
         missing = [d for d, flag in self._initialized.items() if not flag]
         if missing:
-            raise RuntimeError(f"Can't run '{func_name}' until all data is"
-                               f" available. Missing {missing} data.")
+            raise RuntimeError(
+                f"Can't run '{func_name}' until all data is"
+                f" available. Missing {missing} data."
+            )
 
     def _err_func(self, params: npt.ArrayLike) -> float:
         """
@@ -304,13 +312,13 @@ class DqdvFitter:
         """
         errs = self.err_terms(params)
 
-        err_total = 0.  # faster when MAPE is fractional, so use (*1e-2) below
+        err_total = 0.0  # faster when MAPE is fractional, so use (*1e-2) below
         if 'voltage' in self.cost_terms:
-            err_total += errs['volt_err']*1e-2
+            err_total += errs['volt_err'] * 1e-2
         if 'dqdv' in self.cost_terms:
-            err_total += errs['dqdv_err']*1e-2
+            err_total += errs['dqdv_err'] * 1e-2
         if 'dvdq' in self.cost_terms:
-            err_total += errs['dvdq_err']*1e-2
+            err_total += errs['dvdq_err'] * 1e-2
 
         return err_total
 
@@ -363,8 +371,10 @@ class DqdvFitter:
 
         spline = getattr(self, f"_ocv_{which[0]}")
         if spline is None:
-            raise RuntimeError(f"'{which}' splines are not constructed yet."
-                               f" Set the '{which}' property first.")
+            raise RuntimeError(
+                f"'{which}' splines are not constructed yet."
+                f" Set the '{which}' property first."
+            )
 
         return spline(soc)
 
@@ -405,8 +415,10 @@ class DqdvFitter:
 
         spline = getattr(self, f"_dvdq_{which[0]}")
         if spline is None:
-            raise RuntimeError(f"'{which}' splines are not constructed yet."
-                               f" Set the '{which}' property first.")
+            raise RuntimeError(
+                f"'{which}' splines are not constructed yet."
+                f" Set the '{which}' property first."
+            )
 
         return spline(soc)
 
@@ -472,15 +484,17 @@ class DqdvFitter:
         self._check_initialized('err_terms')
 
         params = np.asarray(params)
-        params[:4] = np.clip(params[:4], 0., 1.)
+        params[:4] = np.clip(params[:4], 0.0, 1.0)
 
         if params.size == 5:
             xn0, xn1, xp0, xp1, iR = params
         elif params.size == 4:
-            xn0, xn1, xp0, xp1, iR = *params, 0.
+            xn0, xn1, xp0, xp1, iR = *params, 0.0
         else:
-            raise ValueError("'params' should be length 4 (xn0, xn1, xp0, xp1)"
-                             f" or 5 (with iR), but length is {params.size}.")
+            raise ValueError(
+                "'params' should be length 4 (xn0, xn1, xp0, xp1)"
+                f" or 5 (with iR), but length is {params.size}."
+            )
 
         xn = xn0 + (xn1 - xn0) * self._soc
         xp = xp0 + (xp1 - xp0) * self._soc
@@ -490,7 +504,9 @@ class DqdvFitter:
 
         volt_fit = self.get_ocv('pos', xp) - self.get_ocv('neg', xn) - iR
 
-        dvdq_fit = self.get_dvdq('pos', xp)*dxp - self.get_dvdq('neg', xn)*dxn
+        dvdq_fit = (
+            self.get_dvdq('pos', xp) * dxp - self.get_dvdq('neg', xn) * dxn
+        )
         dqdv_fit = 1 / dvdq_fit
 
         volt_data = self._volt_data
@@ -503,13 +519,13 @@ class DqdvFitter:
 
         errs = RichResult(
             soc=self._soc,
-            volt_err=volt_err*100.,
+            volt_err=volt_err * 100.0,
             volt_fit=volt_fit,
             volt_data=volt_data,
-            dqdv_err=dqdv_err*100.,
+            dqdv_err=dqdv_err * 100.0,
             dqdv_fit=dqdv_fit,
             dqdv_data=dqdv_data,
-            dvdq_err=dvdq_err*100.,
+            dvdq_err=dvdq_err * 100.0,
             dvdq_fit=dvdq_fit,
             dvdq_data=dvdq_data,
         )
@@ -538,7 +554,7 @@ class DqdvFitter:
 
         self._check_initialized('grid_search')
 
-        span = np.linspace(0., 1., Nx)
+        span = np.linspace(0.0, 1.0, Nx)
         names = ['xn0', 'xn1', 'xp0', 'xp1', 'iR']
 
         params = combinations([span] * 4, names=names)
@@ -563,7 +579,7 @@ class DqdvFitter:
             niter=None,
             fun=errs[index],
             Ah=self.cell.Ah.max(),
-            x=np.hstack([x_opt, 0.]),
+            x=np.hstack([x_opt, 0.0]),
             x_std=np.repeat(np.nan, 5),
             x_map=names,
         )
@@ -571,8 +587,12 @@ class DqdvFitter:
         return fit_result
 
     def constrained_fit(
-        self, x0: npt.ArrayLike, bounds: float | list[float] = 0.1,
-        xtol: float = 1e-8, maxiter: int = 100000, return_full: bool = False,
+        self,
+        x0: npt.ArrayLike,
+        bounds: float | list[float] = 0.1,
+        xtol: float = 1e-8,
+        maxiter: int = 100000,
+        return_full: bool = False,
     ) -> DqdvFitResult:
         """
         Run a trust-constrained local optimization routine to minimize error
@@ -647,7 +667,7 @@ class DqdvFitter:
 
         # check and build bounds
         if isinstance(bounds, Real):
-            bounds = [bounds]*4
+            bounds = [bounds] * 4
         elif isinstance(bounds, Iterable) and isinstance(bounds[0], Real):
             bounds = np.asarray(bounds, dtype=float)
         else:
@@ -667,10 +687,10 @@ class DqdvFitter:
 
         lower = np.zeros_like(x0)
         upper = np.ones_like(x0)
-        bounds = np.clip(bounds, 1e-3, 1.)
+        bounds = np.clip(bounds, 1e-3, 1.0)
         for i in range(4):
-            lower[i] = max(0., x0[i] - bounds[i])
-            upper[i] = min(1., x0[i] + bounds[i])
+            lower[i] = max(0.0, x0[i] - bounds[i])
+            upper[i] = min(1.0, x0[i] + bounds[i])
 
         if 'voltage' in self.cost_terms:
             lower[-1] = -np.inf
@@ -682,8 +702,8 @@ class DqdvFitter:
         bounds = [(L, U) for L, U in zip(lower, upper)]
 
         # constrain each x0 < x1
-        constr_neg = opt.LinearConstraint([[1, -1, 0, 0, 0]], -np.inf, 0.)
-        constr_pos = opt.LinearConstraint([[0, 0, 1, -1, 0]], -np.inf, 0.)
+        constr_neg = opt.LinearConstraint([[1, -1, 0, 0, 0]], -np.inf, 0.0)
+        constr_pos = opt.LinearConstraint([[0, 0, 1, -1, 0]], -np.inf, 0.0)
 
         constraints = [constr_neg, constr_pos]
 
@@ -694,9 +714,14 @@ class DqdvFitter:
 
         warnings.filterwarnings('ignore', category=UserWarning)
 
-        opt_result = opt.minimize(self._err_func, x0, method='trust-constr',
-                                  bounds=bounds, constraints=constraints,
-                                  options=options)
+        opt_result = opt.minimize(
+            self._err_func,
+            x0,
+            method='trust-constr',
+            bounds=bounds,
+            constraints=constraints,
+            options=options,
+        )
 
         warnings.filterwarnings('default')
 
@@ -707,11 +732,11 @@ class DqdvFitter:
 
             errs = self.err_terms(x)
 
-            volt_err = np.sum((errs['volt_fit'] - errs['volt_data'])**2)
-            dqdv_err = np.sum((errs['dqdv_fit'] - errs['dqdv_data'])**2)
-            dvdq_err = np.sum((errs['dvdq_fit'] - errs['dvdq_data'])**2)
+            volt_err = np.sum((errs['volt_fit'] - errs['volt_data']) ** 2)
+            dqdv_err = np.sum((errs['dqdv_fit'] - errs['dqdv_data']) ** 2)
+            dvdq_err = np.sum((errs['dvdq_fit'] - errs['dvdq_data']) ** 2)
 
-            ssr = 0.
+            ssr = 0.0
             if 'voltage' in self.cost_terms:
                 ssr += volt_err
             if 'dqdv' in self.cost_terms:
@@ -724,20 +749,20 @@ class DqdvFitter:
         opt_result.hess = Hessian(ssr)(opt_result.x)
 
         evals, _ = np.linalg.eig(opt_result.hess)
-        scale = 1e-16*np.max(np.abs(evals))
+        scale = 1e-16 * np.max(np.abs(evals))
 
         try:
             size = opt_result.x.size
-            cov = np.linalg.inv(opt_result.hess + scale*np.eye(size))
-            std = np.sqrt(0.5*np.abs(np.diag(cov)))
+            cov = np.linalg.inv(opt_result.hess + scale * np.eye(size))
+            std = np.sqrt(0.5 * np.abs(np.diag(cov)))
         except Exception:  # pragma: no cover
             std = None
 
         if 'voltage' not in self.cost_terms:
-            opt_result.x[-1] = 0.
+            opt_result.x[-1] = 0.0
 
             if std is not None:
-                std[-1] = 0.
+                std[-1] = 0.0
 
         fit_result = DqdvFitResult(
             success=opt_result.success,
@@ -801,8 +826,13 @@ class DqdvFitter:
         mstyle = {'ls': '-', 'lw': 2, 'color': 'k', 'label': 'Model'}
 
         dstyle = {
-            'ls': '', 'ms': 7, 'marker': 'o', 'mfc': 'grey',
-            'alpha': 0.3, 'markeredgecolor': 'k', 'label': 'Data',
+            'ls': '',
+            'ms': 7,
+            'marker': 'o',
+            'mfc': 'grey',
+            'alpha': 0.3,
+            'markeredgecolor': 'k',
+            'label': 'Data',
         }
 
         lines = []
@@ -826,8 +856,8 @@ class DqdvFitter:
         lines.extend(neg)
 
         # Vertical lines
-        ax1.axvline(0., linestyle='--', color='grey')
-        ax1.axvline(1., linestyle='--', color='grey')
+        ax1.axvline(0.0, linestyle='--', color='grey')
+        ax1.axvline(1.0, linestyle='--', color='grey')
 
         xmin, xmax = ax1.get_xlim()
         xloc = (0.5 - xmin) / (xmax - xmin)
@@ -839,8 +869,12 @@ class DqdvFitter:
         twin.set_ylabel(r"Voltage (neg) [V]")
 
         ax1.legend(
-            lines, [ln.get_label() for ln in lines], ncols=2, frameon=False,
-            bbox_to_anchor=(xloc, 0.8), bbox_transform=plt.gca().transAxes,
+            lines,
+            [ln.get_label() for ln in lines],
+            ncols=2,
+            frameon=False,
+            bbox_to_anchor=(xloc, 0.8),
+            bbox_transform=plt.gca().transAxes,
         )
 
         # ax2: dqdv -----------------------------------------------------------

@@ -1,7 +1,10 @@
 import os
 import webbrowser
 
+from urllib.parse import urlsplit
+
 import dash
+import flask
 import dash_bootstrap_components as dbc
 
 from dash_breakpoints import WindowBreakpoints
@@ -28,6 +31,30 @@ app = dash.Dash(
         dbc.icons.FONT_AWESOME,
     ],
 )
+
+_ALLOWED_HOSTS = {'127.0.0.1', 'localhost', '::1'}
+
+
+@app.server.before_request
+def _check_host() -> None:
+    try:
+        hostname = urlsplit(f'http://{flask.request.host}').hostname
+    except ValueError:
+        flask.abort(403)
+
+    if hostname not in _ALLOWED_HOSTS:
+        flask.abort(403)
+
+    origin = flask.request.headers.get('Origin')
+    if origin is not None:
+        try:
+            origin_host = urlsplit(origin).hostname
+        except ValueError:
+            flask.abort(403)
+
+        if origin_host not in _ALLOWED_HOSTS:
+            flask.abort(403)
+
 
 breakpoints = WindowBreakpoints(
     id='breakpoints',

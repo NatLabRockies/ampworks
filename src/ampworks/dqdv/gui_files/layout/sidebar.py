@@ -483,8 +483,14 @@ UPLOAD_IDS = ['neg', 'pos', 'cell']
     prevent_initial_call=True,
 )
 def upload_data(contents_list, neg_s, pos_s, flags):
-    trigger = dash.callback_context.triggered[0]['prop_id'].split('.')[0]
-    key = eval(trigger)['index']
+    triggered_id = dash.callback_context.triggered_id
+    if (
+        not isinstance(triggered_id, dict)
+        or triggered_id.get('index') not in UPLOAD_IDS
+    ):
+        return dash.no_update, dash.no_update
+
+    key = triggered_id['index']
 
     contents = contents_list[UPLOAD_IDS.index(key)]
 

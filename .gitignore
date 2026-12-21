@@ -12,9 +12,6 @@ __pycache__/
 *.pyd
 *.pxi
 
-# VSCode
-.vscode/
-
 # Distribution / packaging
 .Python
 build/
@@ -45,7 +42,8 @@ share/python-wheels/
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Unit test / coverage reports
+# Unit test / coverage reports / in progress
+inprogress/
 references/
 reports/
 htmlcov/
@@ -61,6 +59,7 @@ junit.xml
 *.py,cover
 .hypothesis/
 .pytest_cache/
+.ruff_cache/
 cover/
 
 # Translations

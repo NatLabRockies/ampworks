@@ -105,7 +105,7 @@ def calc_lam_lli(fit_table: DqdvFitTable) -> pd.DataFrame:
         ((Qn + xn0*dQn)*xn0_std)**2           # contribution from xn0
         + ((xn0*dQn)*xn1_std)**2                # contribution from xn1
         + ((-Qp + (1. - xp0)*dQp)*xp0_std)**2   # contribution from xp0
-        + (((1. - xp0)*dQp)*xn1_std)**2         # contribution from xp1
+        + (((1. - xp0)*dQp)*xp1_std)**2         # contribution from xp1
     )
 
     LLI_std = inv_std / inv[0]

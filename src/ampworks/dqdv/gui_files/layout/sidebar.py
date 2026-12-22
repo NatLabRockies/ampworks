@@ -62,7 +62,7 @@ def file_upload(label, identifier):
             'display': 'none',
             'fontSize': '0.75em',
             'margin': '5px auto 0',
-        }
+        },
     )
 
     upload_block = [
@@ -115,66 +115,102 @@ opt_data = {
     'xmin-bnd-pos': 0.1,
     'xmax-bnd-pos': 0.1,
     'grid-Nx': 11,
-    'max-iter': 1e5,
+    'max-iter': 100000,
     'xtol': 1e-8,
     'voltage': True,
     'dqdv': True,
     'dvdq': True,
 }
 
-optimize = html.Div([
-    dbc.Label('Negative Electrode', class_name='bold-label'),
-    html.Hr(className='m-0'),
-    dbc.Row([
-        dbc.Col(dbc.Label('xmin bounds (+/-)')),
-        number_input('xmin-bnd-neg', 1e-3, 1, 1e-3, opt_data['xmin-bnd-neg']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-    dbc.Row([
-        dbc.Col(dbc.Label('xmax bounds (+/-)')),
-        number_input('xmax-bnd-neg', 1e-3, 1, 1e-3, opt_data['xmax-bnd-neg']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-
-    dbc.Label('Positive Electrode', class_name='bold-label'),
-    html.Hr(className='m-0'),
-    dbc.Row([
-        dbc.Col(dbc.Label('xmin bounds (+/-)')),
-        number_input('xmin-bnd-pos', 1e-3, 1, 1e-3, opt_data['xmin-bnd-pos']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-    dbc.Row([
-        dbc.Col(dbc.Label('xmax bounds (+/-)')),
-        number_input('xmax-bnd-pos', 1e-3, 1, 1e-3, opt_data['xmax-bnd-pos']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-
-    dbc.Label('Fitting Parameters', class_name='bold-label'),
-    html.Hr(className='m-0'),
-    dbc.Row([
-        dbc.Col(dbc.Label('Grid Nx')),
-        number_input('grid-Nx', 11, 51, 1, opt_data['grid-Nx']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-    dbc.Row([
-        dbc.Col(dbc.Label('Max Iterations')),
-        number_input('max-iter', 1e3, 1e6, 1, opt_data['max-iter']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-    dbc.Row([
-        dbc.Col(dbc.Label('x Tolerance')),
-        number_input('xtol', 1e-15, 1e-2, 'any', opt_data['xtol']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-
-    dbc.Label('Cost Terms', class_name='bold-label'),
-    html.Hr(className='m-0'),
-    dbc.Row([
-        dbc.Col(dbc.Label('Voltage')),
-        switch_input('voltage', opt_data['voltage']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-    dbc.Row([
-        dbc.Col(dbc.Label('Differential SOC')),
-        switch_input('dqdv', opt_data['dqdv']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-    dbc.Row([
-        dbc.Col(dbc.Label('Differential Voltage')),
-        switch_input('dvdq', opt_data['dvdq']),
-    ], style={'width': '90%', 'margin': '5px auto'}),
-],
+optimize = html.Div(
+    [
+        dbc.Label('Negative Electrode', class_name='bold-label'),
+        html.Hr(className='m-0'),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('xmin bounds (+/-)')),
+                number_input(
+                    'xmin-bnd-neg', 1e-3, 1, 1e-3, opt_data['xmin-bnd-neg']
+                ),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('xmax bounds (+/-)')),
+                number_input(
+                    'xmax-bnd-neg', 1e-3, 1, 1e-3, opt_data['xmax-bnd-neg']
+                ),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Label('Positive Electrode', class_name='bold-label'),
+        html.Hr(className='m-0'),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('xmin bounds (+/-)')),
+                number_input(
+                    'xmin-bnd-pos', 1e-3, 1, 1e-3, opt_data['xmin-bnd-pos']
+                ),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('xmax bounds (+/-)')),
+                number_input(
+                    'xmax-bnd-pos', 1e-3, 1, 1e-3, opt_data['xmax-bnd-pos']
+                ),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Label('Fitting Parameters', class_name='bold-label'),
+        html.Hr(className='m-0'),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('Grid Nx')),
+                number_input('grid-Nx', 11, 51, 1, opt_data['grid-Nx']),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('Max Iterations')),
+                number_input('max-iter', 1e3, 1e6, 1, opt_data['max-iter']),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('x Tolerance')),
+                number_input('xtol', 1e-15, 1e-2, 'any', opt_data['xtol']),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Label('Cost Terms', class_name='bold-label'),
+        html.Hr(className='m-0'),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('Voltage')),
+                switch_input('voltage', opt_data['voltage']),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('Differential SOC')),
+                switch_input('dqdv', opt_data['dqdv']),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+        dbc.Row(
+            [
+                dbc.Col(dbc.Label('Differential Voltage')),
+                switch_input('dvdq', opt_data['dvdq']),
+            ],
+            style={'width': '90%', 'margin': '5px auto'},
+        ),
+    ],
     id='optimize-menu',
 )
 
@@ -191,20 +227,35 @@ def line_properties(label, identifier, values):
 
     horizontal_divider = html.Hr(className='m-0')
 
-    linestyle = dbc.Row([
-        dbc.Col(dbc.Label('Line style')),
-        dbc.Col(dbc.Select(linestyles, value=values[0], id=id_style), width=5),
-    ], style={'width': '90%', 'margin': '5px auto'})
+    linestyle = dbc.Row(
+        [
+            dbc.Col(dbc.Label('Line style')),
+            dbc.Col(
+                dbc.Select(linestyles, value=values[0], id=id_style), width=5
+            ),
+        ],
+        style={'width': '90%', 'margin': '5px auto'},
+    )
 
-    linewidth = dbc.Row([
-        dbc.Col(dbc.Label('Line width')),
-        dbc.Col(dbc.Select(linewidths, value=values[1], id=id_width), width=5),
-    ], style={'width': '90%', 'margin': '5px auto'})
+    linewidth = dbc.Row(
+        [
+            dbc.Col(dbc.Label('Line width')),
+            dbc.Col(
+                dbc.Select(linewidths, value=values[1], id=id_width), width=5
+            ),
+        ],
+        style={'width': '90%', 'margin': '5px auto'},
+    )
 
-    linecolor = dbc.Row([
-        dbc.Col(dbc.Label('Color')),
-        dbc.Col(dbc.Input(type='color', value=values[2], id=id_color), width=5),
-    ], style={'width': '90%', 'margin': '5px auto'})
+    linecolor = dbc.Row(
+        [
+            dbc.Col(dbc.Label('Color')),
+            dbc.Col(
+                dbc.Input(type='color', value=values[2], id=id_color), width=5
+            ),
+        ],
+        style={'width': '90%', 'margin': '5px auto'},
+    )
 
     props_block = [
         prop_label,
@@ -229,20 +280,35 @@ def marker_properties(label, identifier, values):
 
     horizontal_divider = html.Hr(className='m-0')
 
-    linestyle = dbc.Row([
-        dbc.Col(dbc.Label('Marker style')),
-        dbc.Col(dbc.Select(markstyles, value=values[0], id=id_style), width=5),
-    ], style={'width': '90%', 'margin': '5px auto'})
+    linestyle = dbc.Row(
+        [
+            dbc.Col(dbc.Label('Marker style')),
+            dbc.Col(
+                dbc.Select(markstyles, value=values[0], id=id_style), width=5
+            ),
+        ],
+        style={'width': '90%', 'margin': '5px auto'},
+    )
 
-    linewidth = dbc.Row([
-        dbc.Col(dbc.Label('Marker size')),
-        dbc.Col(dbc.Select(marksizes, value=values[1], id=id_size), width=5),
-    ], style={'width': '90%', 'margin': '5px auto'})
+    linewidth = dbc.Row(
+        [
+            dbc.Col(dbc.Label('Marker size')),
+            dbc.Col(
+                dbc.Select(marksizes, value=values[1], id=id_size), width=5
+            ),
+        ],
+        style={'width': '90%', 'margin': '5px auto'},
+    )
 
-    linecolor = dbc.Row([
-        dbc.Col(dbc.Label('Color')),
-        dbc.Col(dbc.Input(type='color', value=values[2], id=id_color), width=5),
-    ], style={'width': '90%', 'margin': '5px auto'})
+    linecolor = dbc.Row(
+        [
+            dbc.Col(dbc.Label('Color')),
+            dbc.Col(
+                dbc.Input(type='color', value=values[2], id=id_color), width=5
+            ),
+        ],
+        style={'width': '90%', 'margin': '5px auto'},
+    )
 
     props_block = [
         prop_label,
@@ -435,7 +501,6 @@ def make_figure(params, flags, new_data=False):
     ocv_n = fitter._ocv_n(soc)
 
     if new_data:
-
         for i in range(0, 3):
             figure.data[i].x = soc[::5] if i == 0 else soc[::3]
 
@@ -449,7 +514,9 @@ def make_figure(params, flags, new_data=False):
         # focus ylimits for dvdq
         ylims = focused_limits(np.hstack([dvdq_data, dvdq_fit]))
         figure.update_yaxes(
-            row=2, col=2, range=ylims,
+            row=2,
+            col=2,
+            range=ylims,
             autorangeoptions=dict(minallowed=ylims[0], maxallowed=ylims[1]),
         )
 
@@ -483,8 +550,14 @@ UPLOAD_IDS = ['neg', 'pos', 'cell']
     prevent_initial_call=True,
 )
 def upload_data(contents_list, neg_s, pos_s, flags):
-    trigger = dash.callback_context.triggered[0]['prop_id'].split('.')[0]
-    key = eval(trigger)['index']
+    triggered_id = dash.callback_context.triggered_id
+    if (
+        not isinstance(triggered_id, dict)
+        or triggered_id.get('index') not in UPLOAD_IDS
+    ):
+        return dash.no_update, dash.no_update
+
+    key = triggered_id['index']
 
     contents = contents_list[UPLOAD_IDS.index(key)]
 
@@ -560,7 +633,7 @@ def update_on_button(_c, _m, neg_s, pos_s, opt_data, flags):
 
     options = {
         'xtol': opt_data['xtol'],
-        'maxiter': opt_data['max-iter'],
+        'maxiter': int(opt_data['max-iter']),
         'bounds': [
             opt_data['xmin-bnd-neg'],
             opt_data['xmax-bnd-neg'],
@@ -581,7 +654,7 @@ def update_on_button(_c, _m, neg_s, pos_s, opt_data, flags):
 
     fit_result = {}
     if trigger == 'grid-btn' and _c and all(flags.values()):
-        fit_result = fitter.grid_search(opt_data['grid-Nx'])
+        fit_result = fitter.grid_search(int(opt_data['grid-Nx']))
         params = fit_result['x']
     elif trigger == 'min-err-btn' and _m and all(flags.values()):
         x0 = np.array(neg_s + pos_s)
@@ -634,7 +707,7 @@ def update_cell_styles(mk, ms, clr, flags):
 
     for i in range(0, 3):
         figure.data[i].marker.symbol = mk
-        figure.data[i].marker.size = 6 + 2*(int(ms) - 1)
+        figure.data[i].marker.size = 6 + 2 * (int(ms) - 1)
         figure.data[i].marker.color = clr
 
     if not all(flags.values()):

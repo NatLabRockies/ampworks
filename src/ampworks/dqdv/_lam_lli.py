@@ -10,7 +10,7 @@ if TYPE_CHECKING:  # pragma: no cover
     from ._tables import DegModeTable, DqdvFitTable
 
 
-def calc_lam_lli(fit_table: DqdvFitTable) -> pd.DataFrame:
+def calc_lam_lli(fit_table: DqdvFitTable) -> DegModeTable:
     r"""
     Calculate degradation modes.
 
@@ -86,38 +86,45 @@ def calc_lam_lli(fit_table: DqdvFitTable) -> pd.DataFrame:
     Qn = Ah / (xn1 - xn0)
     Qp = Ah / (xp1 - xp0)
 
-    dQn = Ah / (xn1 - xn0)**2  # ignore lead -1 for xn1 b/c **2 below
-    Qn_std = np.sqrt((dQn*xn1_std)**2 + (dQn*xn0_std)**2)
+    dQn = Ah / (xn1 - xn0) ** 2  # ignore lead -1 for xn1 b/c **2 below
+    Qn_std = np.sqrt((dQn * xn1_std) ** 2 + (dQn * xn0_std) ** 2)
 
-    dQp = Ah / (xp1 - xp0)**2  # ignore lead -1 for xp1 b/c **2 below
-    Qp_std = np.sqrt((dQp*xp1_std)**2 + (dQp*xp0_std)**2)
+    dQp = Ah / (xp1 - xp0) ** 2  # ignore lead -1 for xp1 b/c **2 below
+    Qp_std = np.sqrt((dQp * xp1_std) ** 2 + (dQp * xp0_std) ** 2)
 
-    LAMn = 1. - Qn / Qn[0]
-    LAMp = 1. - Qp / Qp[0]
+    LAMn = 1.0 - Qn / Qn[0]
+    LAMp = 1.0 - Qp / Qp[0]
 
     LAMn_std = Qn_std / Qn[0]
     LAMp_std = Qp_std / Qp[0]
 
-    inv = xn0*Qn + (1. - xp0)*Qp
-    LLI = 1. - inv / inv[0]
+    inv = xn0 * Qn + (1.0 - xp0) * Qp
+    LLI = 1.0 - inv / inv[0]
 
     inv_std = np.sqrt(
-        ((Qn + xn0*dQn)*xn0_std)**2           # contribution from xn0
-        + ((xn0*dQn)*xn1_std)**2                # contribution from xn1
-        + ((-Qp + (1. - xp0)*dQp)*xp0_std)**2   # contribution from xp0
-        + (((1. - xp0)*dQp)*xn1_std)**2         # contribution from xp1
+        ((Qn + xn0 * dQn) * xn0_std) ** 2  # contribution from xn0
+        + ((xn0 * dQn) * xn1_std) ** 2  # contribution from xn1
+        + ((-Qp + (1.0 - xp0) * dQp) * xp0_std) ** 2  # contribution from xp0
+        + (((1.0 - xp0) * dQp) * xp1_std) ** 2  # contribution from xp1
     )
 
     LLI_std = inv_std / inv[0]
 
-    aging = pd.DataFrame({
-        'Qn': Qn, 'Qn_std': Qn_std,
-        'Qp': Qp, 'Qp_std': Qp_std,
-        'Qc': Ah,
-        'LAMn': LAMn, 'LAMn_std': LAMn_std,
-        'LAMp': LAMp, 'LAMp_std': LAMp_std,
-        'LLI': LLI, 'LLI_std': LLI_std,
-    })
+    aging = pd.DataFrame(
+        {
+            'Qn': Qn,
+            'Qn_std': Qn_std,
+            'Qp': Qp,
+            'Qp_std': Qp_std,
+            'Qc': Ah,
+            'LAMn': LAMn,
+            'LAMn_std': LAMn_std,
+            'LAMp': LAMp,
+            'LAMp_std': LAMp_std,
+            'LLI': LLI,
+            'LLI_std': LLI_std,
+        }
+    )
 
     for col in extra_cols:
         aging[col] = df[col]
@@ -129,7 +136,7 @@ def plot_lam_lli(
     deg_table: DegModeTable,
     x_col: str | None = None,
     std: bool = False,
-    return_axs: bool = False,
+    return_axs: bool = True,
 ) -> np.ndarray[plt.Axes] | None:
     """
     Plot degradation modes.
@@ -158,7 +165,7 @@ def plot_lam_lli(
     --------
     ~ampworks.dqdv.DqdvFitter : Access to the fitting routines.
     ~ampworks.dqdv.DegModeTable : Table of calculated degradation modes.
-    ~ampworks.dqdv.calc_lam_lli : Calculate degradation modes before plottting.
+    ~ampworks.dqdv.calc_lam_lli : Calculate degradation modes before plotting.
 
     """
     from ampworks.utils import _ExitHandler
@@ -174,12 +181,21 @@ def plot_lam_lli(
     shaded = {'alpha': 0.2, 'color': 'C0'}
 
     _, axs = plt.subplots(
-        2, 3, figsize=[9.0, 3.75], sharex=True, constrained_layout=True,
+        2,
+        3,
+        figsize=[9.0, 3.75],
+        sharex=True,
+        constrained_layout=True,
     )
 
     df.plot(
-        x_col, ['Qn', 'Qp', 'Qc', 'LAMn', 'LAMp', 'LLI'], subplots=True,
-        color='C0', legend=False, xlabel=xlabel, ax=axs.flatten(),
+        x_col,
+        ['Qn', 'Qp', 'Qc', 'LAMn', 'LAMp', 'LLI'],
+        subplots=True,
+        color='C0',
+        legend=False,
+        xlabel=xlabel,
+        ax=axs.flatten(),
     )
 
     # first row: Qn, Qp, Qc

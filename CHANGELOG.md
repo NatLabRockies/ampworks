@@ -1,5 +1,11 @@
 # ampworks Changelog
 
+## [v0.1.1](https://github.com/NatLabRockies/ampworks/tree/v0.1.1)
+
+### Bug Fixes
+- Remove use of `eval` from dQdV GUI and protect from DNS rebinding ([#47](https://github.com/NatLabRockies/ampworks/pull/47))
+- Fix typo in the LLI standard deviation inventory equation ([#47](https://github.com/NatLabRockies/ampworks/pull/47))
+
 ## [v0.1.0](https://github.com/NatLabRockies/ampworks/tree/v0.1.0)
 
 ### New Features

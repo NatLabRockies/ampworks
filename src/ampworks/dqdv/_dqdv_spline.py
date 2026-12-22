@@ -324,7 +324,7 @@ class DqdvSpline:
 
         Returns
         -------
-        dvdq : ArrayLike
+        dqdv : ArrayLike
             dQdV values corresponding to the given SOC values. The output units
             are 1/Volts instead of Ah/Volts, since splines are fit using SOC.
 

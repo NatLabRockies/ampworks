@@ -17,8 +17,10 @@ from ampworks.dqdv.gui_files.layout.sidebar import sidebar
 here = os.path.dirname(__file__)
 pages_folder = os.path.join(here, 'pages')
 
-dbc_css = 'https://cdn.jsdelivr.net/gh/AnnMarieW/' \
+dbc_css = (
+    'https://cdn.jsdelivr.net/gh/AnnMarieW/'
     + 'dash-bootstrap-templates/dbc.min.css'
+)
 
 app = dash.Dash(
     __name__,
@@ -31,30 +33,6 @@ app = dash.Dash(
         dbc.icons.FONT_AWESOME,
     ],
 )
-
-_ALLOWED_HOSTS = {'127.0.0.1', 'localhost', '::1'}
-
-
-@app.server.before_request
-def _check_host() -> None:
-    try:
-        hostname = urlsplit(f'http://{flask.request.host}').hostname
-    except ValueError:
-        flask.abort(403)
-
-    if hostname not in _ALLOWED_HOSTS:
-        flask.abort(403)
-
-    origin = flask.request.headers.get('Origin')
-    if origin is not None:
-        try:
-            origin_host = urlsplit(origin).hostname
-        except ValueError:
-            flask.abort(403)
-
-        if origin_host not in _ALLOWED_HOSTS:
-            flask.abort(403)
-
 
 breakpoints = WindowBreakpoints(
     id='breakpoints',
@@ -131,8 +109,36 @@ app.clientside_callback(
 )
 
 
-def run(debug: bool = False, jupyter_mode: str = 'external',
-        jupyter_height: int = 650) -> None:
+# the GUI binds to loopback: refuse other Host names (DNS rebinding)
+_ALLOWED_HOSTS = {'127.0.0.1', 'localhost'}
+
+
+@app.server.before_request
+def _check_host() -> None:
+    try:
+        hostname = urlsplit(f'http://{flask.request.host}').hostname
+    except ValueError:
+        flask.abort(403)
+
+    if hostname not in _ALLOWED_HOSTS:
+        flask.abort(403)
+
+    origin = flask.request.headers.get('Origin')
+    if origin is not None:
+        try:
+            origin_host = urlsplit(origin).hostname
+        except ValueError:
+            flask.abort(403)
+
+        if origin_host not in _ALLOWED_HOSTS:
+            flask.abort(403)
+
+
+def run(
+    debug: bool = False,
+    jupyter_mode: str = 'external',
+    jupyter_height: int = 650,
+) -> None:
 
     PARENT_PROCESS = os.environ.get('WERKZEUG_RUN_MAIN') != 'true'
 

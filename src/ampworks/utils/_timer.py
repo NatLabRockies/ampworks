@@ -80,12 +80,12 @@ class Timer:
         self._units = units
         self._converter = {
             's': lambda t: t,
-            'min': lambda t: t / 60.,
-            'h': lambda t: t / 3600.,
+            'min': lambda t: t / 60.0,
+            'h': lambda t: t / 3600.0,
         }
 
-        self._start = 0.
-        self._stop = 0.
+        self._start = 0.0
+        self._stop = 0.0
         self._display = display
 
     def __repr__(self) -> str:  # pragma: no cover
@@ -117,7 +117,7 @@ class Timer:
     @property
     def elapsed_time(self) -> float:
         """
-        Return the elapsed time in seconds.
+        The elapsed time in seconds.
 
         Returns
         -------

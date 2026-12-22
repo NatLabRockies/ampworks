@@ -3,8 +3,8 @@
 ## [v0.1.1](https://github.com/NatLabRockies/ampworks/tree/v0.1.1)
 
 ### Bug Fixes
-- Replace `eval()` in the dQdV GUI upload callback with safe `triggered_id` lookup and enforce loopback `Host`/`Origin` validation to prevent DNS rebinding ([#46](https://github.com/NatLabRockies/ampworks/issues/46))
-- Fix typo in the LLI standard deviation inventory equation (`xn1_std` -> `xp1_std`) in `calc_lam_lli` ([#45](https://github.com/NatLabRockies/ampworks/issues/45))
+- Remove use of `eval` from dQdV GUI and protect from DNS rebinding ([#47](https://github.com/NatLabRockies/ampworks/pull/47))
+- Fix typo in the LLI standard deviation inventory equation ([#47](https://github.com/NatLabRockies/ampworks/pull/47))
 
 ## [v0.1.0](https://github.com/NatLabRockies/ampworks/tree/v0.1.0)
 

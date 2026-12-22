@@ -11,7 +11,7 @@ Please add a line in the relevant section of [CHANGELOG.md](https://github.com/N
 - [ ] Bug fix (non-breaking change which fixes an issue)
 - [ ] Chore (any other clean up, maintenance, etc.)
 
-# Key checklist:
+## Key checklist:
 - [ ] No style issues: `$ nox -s linter [-- format]`
 - [ ] Code is free of misspellings: `$ nox -s codespell [-- write]`
 - [ ] All tests pass: `$ nox -s tests`

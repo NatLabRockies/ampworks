@@ -14,9 +14,9 @@
 
 [flake8]
 max-line-length = 80
+exclude = build,docs,images,reports,references,inprogress
 extend-ignore = E121,E122,E126,E127,E128,E131,E201,E202,E226,E241,E731
-exclude = build,docs,images,reports
 
-[pycodestyel]
+[pycodestyle]
 max_line_length = 80
 ignore = E121,E122,E126,E127,E128,E131,E201,E202,E226,E241,E731

@@ -6,7 +6,7 @@
     },
     {
         "name": "stable",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "url": "https://ampworks.readthedocs.io/en/stable/",
         "preferred": true
     }

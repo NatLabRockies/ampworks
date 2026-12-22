@@ -23,6 +23,8 @@
 - Move backend datasets for examples and tests to `.parquet` formats ([#34](https://github.com/NatLabRockies/ampworks/pull/34))
 
 ### Bug Fixes
+- Remove use of `eval` from dQdV GUI and protect from DNS rebinding ([#48](https://github.com/NatLabRockies/ampworks/pull/48))
+- Fix typo in the LLI standard deviation inventory equation ([#48](https://github.com/NatLabRockies/ampworks/pull/48))
 - Read non-UTF-8 delimited files and scan more rows when inferring column dtypes ([#43](https://github.com/NatLabRockies/ampworks/pull/43))
 - Fix broken `dqdv` GUI by ensuring numpy floats are serializable ([#40](https://github.com/NatLabRockies/ampworks/pull/40))
 - Extra tabs in some `.txt` files were creating read errors, now ignore ragged columns ([#31](https://github.com/NatLabRockies/ampworks/pull/31))

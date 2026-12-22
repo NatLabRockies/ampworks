@@ -81,11 +81,11 @@ class DqdvFitter:
     @property
     def neg(self) -> pd.DataFrame:
         """
-        Get or set the negative electrode dataframe.
+        The negative electrode dataframe.
 
-        Columns must include 'Ah' for capacity and 'Volts' for the half-cell
-        voltage. All 'Ah' values must be positive, and there must be a zero
-        reference somewhere in the column.
+        Columns must include a normalized state of charge column named 'SOC',
+        from 0 to 1, representing the fully lithiated and delithiated states. A
+        'Volts' column with voltage data is also required.
 
         """
         return self._neg
@@ -101,11 +101,11 @@ class DqdvFitter:
     @property
     def pos(self) -> pd.DataFrame:
         """
-        Get or set the positive electrode dataframe.
+        The positive electrode dataframe.
 
-        Columns must include 'Ah' for capacity and 'Volts' for the half-cell
-        voltage. All 'Ah' values must be positive, and there must be a zero
-        reference somewhere in the column.
+        Columns must include a normalized state of charge column named 'SOC',
+        from 0 to 1, representing the fully lithiated and delithiated states. A
+        'Volts' column with voltage data is also required.
 
         """
         return self._pos
@@ -121,11 +121,13 @@ class DqdvFitter:
     @property
     def cell(self) -> pd.DataFrame:
         """
-        Get or set the full cell dataframe.
+        The full cell dataframe.
 
-        Columns must include 'Ah' for capacity and 'Volts' for the full-cell
-        voltage. All 'Ah' values must be positive, and there must be a zero
-        reference somewhere in the column.
+        Requires columns labeled 'Ah', 'SOC', and 'Volts', where 'Ah' is the
+        capacity of the cell with a zero reference at one end and monotonically
+        increasing capacity over a single charge or discharge curve; 'SOC' is
+        the normalized state of charge, from 0 to 1, by taking 'Ah' divided by
+        the max 'Ah' value; and 'Volts' is the full-cell voltage.
 
         """
         return self._cell
@@ -148,9 +150,9 @@ class DqdvFitter:
     @property
     def cost_terms(self) -> list[str]:
         """
-        Get or set which terms are included in the constrained fit's cost
-        function. Options are 'voltage', 'dqdv', and/or 'dvdq'. You can also
-        set to 'all' to conveniently select all three cost terms.
+        Terms included in the constrained fit's cost function. Options are
+        'voltage', 'dqdv', and/or 'dvdq'. You can also set to 'all' to
+        conveniently select all three cost terms.
 
         """
         return self._cost_terms
@@ -171,7 +173,7 @@ class DqdvFitter:
         if len(value) == 0:
             raise ValueError(
                 "cost_terms is empty. Set to either 'all' or a"
-                f" subset of of {options}."
+                f" subset of {options}."
             )
 
         if not set(value).issubset(options):
@@ -360,9 +362,9 @@ class DqdvFitter:
         full cell. Values returned by all fitting routines are consistent with
         this orientation, and users can access the voltage windows of individual
         electrode potentials by passing the appropriate sections of the fitted
-        x0/x1 values. For example, use `get_ocv(fit_result.x[0:2])` for the
-        negative electrode and `get_ocv(fit_result[2:4])` for the positive
-        electrode.
+        x0/x1 values. For example, use `get_ocv('neg', fit_result.x[0:2])` for
+        the negative electrode and `get_ocv('pos', fit_result.x[2:4])` for the
+        positive electrode.
 
         """
         from ampworks._checks import _check_literal
@@ -436,7 +438,7 @@ class DqdvFitter:
 
         Returns
         -------
-        dvdq : np.ndarray
+        dqdv : np.ndarray
             Evaluated dqdv values.
 
         Raises
@@ -483,7 +485,7 @@ class DqdvFitter:
 
         self._check_initialized('err_terms')
 
-        params = np.asarray(params)
+        params = np.array(params, dtype=float)
         params[:4] = np.clip(params[:4], 0.0, 1.0)
 
         if params.size == 5:
@@ -532,10 +534,10 @@ class DqdvFitter:
 
         return errs
 
-    def grid_search(self, Nx: int) -> dict:
+    def grid_search(self, Nx: int) -> DqdvFitResult:
         """
         Determine the minimum error by evaluating parameter sets taken from
-        intersections of a coarse grid. Parameter sets where either x0 < x1
+        intersections of a coarse grid. Parameter sets where either x0 >= x1
         are ignored.
 
         Parameters
@@ -662,19 +664,20 @@ class DqdvFitter:
 
         self._check_initialized('constrained_fit')
 
-        x0 = np.asarray(x0, dtype=float)
+        x0 = np.array(x0, dtype=float)
         eps = np.finfo(x0.dtype).eps
 
         # check and build bounds
-        if isinstance(bounds, Real):
+        if isinstance(bounds, Real) and not isinstance(bounds, bool):
             bounds = [bounds] * 4
+        elif isinstance(bounds, str):
+            raise TypeError("'bounds' should be a float of list[float].")
+        elif isinstance(bounds, Iterable) and len(bounds) != 4:
+            raise ValueError("'bounds' must have length 4.")
         elif isinstance(bounds, Iterable) and isinstance(bounds[0], Real):
-            bounds = np.asarray(bounds, dtype=float)
+            bounds = np.array(bounds, dtype=float)
         else:
             raise TypeError("'bounds' should be a float or list[float].")
-
-        if len(bounds) != 4:
-            raise ValueError("'bounds' must have length 4.")
 
         errs = self.err_terms(x0)
 
@@ -702,8 +705,8 @@ class DqdvFitter:
         bounds = [(L, U) for L, U in zip(lower, upper)]
 
         # constrain each x0 < x1
-        constr_neg = opt.LinearConstraint([[1, -1, 0, 0, 0]], -np.inf, 0.0)
-        constr_pos = opt.LinearConstraint([[0, 0, 1, -1, 0]], -np.inf, 0.0)
+        constr_neg = opt.LinearConstraint([[1, -1, 0, 0, 0]], -np.inf, -1e-3)
+        constr_pos = opt.LinearConstraint([[0, 0, 1, -1, 0]], -np.inf, -1e-3)
 
         constraints = [constr_neg, constr_pos]
 
@@ -712,18 +715,17 @@ class DqdvFitter:
             'maxiter': maxiter,
         }
 
-        warnings.filterwarnings('ignore', category=UserWarning)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', category=UserWarning)
 
-        opt_result = opt.minimize(
-            self._err_func,
-            x0,
-            method='trust-constr',
-            bounds=bounds,
-            constraints=constraints,
-            options=options,
-        )
-
-        warnings.filterwarnings('default')
+            opt_result = opt.minimize(
+                self._err_func,
+                x0,
+                method='trust-constr',
+                bounds=bounds,
+                constraints=constraints,
+                options=options,
+            )
 
         # Use Hessian to approximate variance. Requires SSR error function.
         # An added diagonal scaling stabilizes inversion (avoids non-singular).
@@ -756,7 +758,7 @@ class DqdvFitter:
             cov = np.linalg.inv(opt_result.hess + scale * np.eye(size))
             std = np.sqrt(0.5 * np.abs(np.diag(cov)))
         except Exception:  # pragma: no cover
-            std = None
+            std = np.repeat(np.nan, 5)
 
         if 'voltage' not in self.cost_terms:
             opt_result.x[-1] = 0.0
@@ -795,8 +797,8 @@ class DqdvFitter:
             Array for xn0, xn1, xp0, xp1, and iR (optional). If you already
             performed a fit you can simply use `fit_result.x`.
         return_axs : bool, optional
-            If True (default), return the axes objects for the voltage, dqdv,
-            and dvdq. Otherwise, returns None.
+            If True, return the axes objects for the voltage, dqdv, and dvdq.
+            Otherwise, returns None (default).
 
         Returns
         -------

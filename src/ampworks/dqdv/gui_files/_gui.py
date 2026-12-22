@@ -105,7 +105,7 @@ app.layout = html.Div(
 # Transform page on width breakpoint
 app.clientside_callback(
     """
-    function trasformPage(flag, width) {
+    function transformPage(flag, width) {
 
         if (width < 1200) {
             return [false, false, {}, true, true, "Control Panel"];

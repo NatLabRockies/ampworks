@@ -136,7 +136,7 @@ def plot_lam_lli(
     deg_table: DegModeTable,
     x_col: str | None = None,
     std: bool = False,
-    return_axs: bool = False,
+    return_axs: bool = True,
 ) -> np.ndarray[plt.Axes] | None:
     """
     Plot degradation modes.
@@ -165,7 +165,7 @@ def plot_lam_lli(
     --------
     ~ampworks.dqdv.DqdvFitter : Access to the fitting routines.
     ~ampworks.dqdv.DegModeTable : Table of calculated degradation modes.
-    ~ampworks.dqdv.calc_lam_lli : Calculate degradation modes before plottting.
+    ~ampworks.dqdv.calc_lam_lli : Calculate degradation modes before plotting.
 
     """
     from ampworks.utils import _ExitHandler

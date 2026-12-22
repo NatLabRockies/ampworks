@@ -1,7 +1,10 @@
 import os
 import webbrowser
 
+from urllib.parse import urlsplit
+
 import dash
+import flask
 import dash_bootstrap_components as dbc
 
 from dash_breakpoints import WindowBreakpoints
@@ -14,8 +17,9 @@ from ampworks.dqdv.gui_files.layout.sidebar import sidebar
 here = os.path.dirname(__file__)
 pages_folder = os.path.join(here, 'pages')
 
-dbc_css = 'https://cdn.jsdelivr.net/gh/AnnMarieW/' \
-    + 'dash-bootstrap-templates/dbc.min.css'
+dbc_css = (
+    'https://cdn.jsdelivr.net/gh/AnnMarieW/dash-bootstrap-templates/dbc.min.css'
+)
 
 app = dash.Dash(
     __name__,
@@ -78,7 +82,7 @@ app.layout = html.Div(
 # Transform page on width breakpoint
 app.clientside_callback(
     """
-    function trasformPage(flag, width) {
+    function transformPage(flag, width) {
 
         if (width < 1200) {
             return [false, false, {}, true, true, "Control Panel"];
@@ -104,8 +108,36 @@ app.clientside_callback(
 )
 
 
-def run(debug: bool = False, jupyter_mode: str = 'external',
-        jupyter_height: int = 650) -> None:
+# the GUI binds to loopback: refuse other Host names (DNS rebinding)
+_ALLOWED_HOSTS = {'127.0.0.1', 'localhost'}
+
+
+@app.server.before_request
+def _check_host() -> None:
+    try:
+        hostname = urlsplit(f'http://{flask.request.host}').hostname
+    except ValueError:
+        flask.abort(403)
+
+    if hostname not in _ALLOWED_HOSTS:
+        flask.abort(403)
+
+    origin = flask.request.headers.get('Origin')
+    if origin is not None:
+        try:
+            origin_host = urlsplit(origin).hostname
+        except ValueError:
+            flask.abort(403)
+
+        if origin_host not in _ALLOWED_HOSTS:
+            flask.abort(403)
+
+
+def run(
+    debug: bool = False,
+    jupyter_mode: str = 'external',
+    jupyter_height: int = 650,
+) -> None:
 
     PARENT_PROCESS = os.environ.get('WERKZEUG_RUN_MAIN') != 'true'
 

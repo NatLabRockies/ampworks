@@ -11,6 +11,8 @@ from dash import dcc, html, Output, Input, State
 
 from ampworks.dqdv.gui_files.pages.figures import figure, placeholder_fig
 
+# fmt: off
+
 fitter = amp.dqdv.DqdvFitter()
 optimal_params = False
 
@@ -115,7 +117,7 @@ opt_data = {
     'xmin-bnd-pos': 0.1,
     'xmax-bnd-pos': 0.1,
     'grid-Nx': 11,
-    'max-iter': 1e5,
+    'max-iter': 100000,
     'xtol': 1e-8,
     'voltage': True,
     'dqdv': True,
@@ -483,9 +485,15 @@ UPLOAD_IDS = ['neg', 'pos', 'cell']
     prevent_initial_call=True,
 )
 def upload_data(contents_list, neg_s, pos_s, flags):
-    trigger = dash.callback_context.triggered[0]['prop_id'].split('.')[0]
-    key = eval(trigger)['index']
+    triggered_id = dash.callback_context.triggered_id
 
+    if (
+        not isinstance(triggered_id, dict)
+        or triggered_id.get('index') not in UPLOAD_IDS
+    ):
+        return dash.no_update, dash.no_update
+
+    key = triggered_id['index']
     contents = contents_list[UPLOAD_IDS.index(key)]
 
     if contents is not None:
@@ -556,11 +564,11 @@ def update_on_slider(neg_s, pos_s, flags):
 def update_on_button(_c, _m, neg_s, pos_s, opt_data, flags):
     global optimal_params
 
-    trigger = dash.callback_context.triggered[0]['prop_id'].split('.')[0]
+    triggered_id = dash.callback_context.triggered_id
 
     options = {
         'xtol': opt_data['xtol'],
-        'maxiter': opt_data['max-iter'],
+        'maxiter': int(opt_data['max-iter']),
         'bounds': [
             opt_data['xmin-bnd-neg'],
             opt_data['xmax-bnd-neg'],
@@ -580,10 +588,10 @@ def update_on_button(_c, _m, neg_s, pos_s, opt_data, flags):
     fitter.cost_terms = cost_terms
 
     fit_result = {}
-    if trigger == 'grid-btn' and _c and all(flags.values()):
+    if triggered_id == 'grid-btn' and _c and all(flags.values()):
         fit_result = fitter.grid_search(opt_data['grid-Nx'])
         params = fit_result['x']
-    elif trigger == 'min-err-btn' and _m and all(flags.values()):
+    elif triggered_id == 'min-err-btn' and _m and all(flags.values()):
         x0 = np.array(neg_s + pos_s)
         fit_result = fitter.constrained_fit(x0, **options)
         params = fit_result['x']

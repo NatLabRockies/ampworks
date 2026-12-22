@@ -101,6 +101,7 @@ exclude_also = [
 
 [project.optional-dependencies]
 gui = [
+    "flask",
     "dash>=4.1",
     "dash-ag-grid",
     "dash-extensions",

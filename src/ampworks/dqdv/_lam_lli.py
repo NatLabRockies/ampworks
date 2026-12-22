@@ -9,6 +9,8 @@ import matplotlib.pyplot as plt
 if TYPE_CHECKING:
     from ._tables import DegModeTable, DqdvFitTable
 
+# fmt: off
+
 
 def calc_lam_lli(fit_table: DqdvFitTable) -> DegModeTable:
     r"""
@@ -102,10 +104,10 @@ def calc_lam_lli(fit_table: DqdvFitTable) -> DegModeTable:
     LLI = 1. - inv / inv[0]
 
     inv_std = np.sqrt(
-        ((Qn + xn0*dQn)*xn0_std)**2           # contribution from xn0
+        ((Qn + xn0*dQn)*xn0_std)**2             # contribution from xn0
         + ((xn0*dQn)*xn1_std)**2                # contribution from xn1
         + ((-Qp + (1. - xp0)*dQp)*xp0_std)**2   # contribution from xp0
-        + (((1. - xp0)*dQp)*xn1_std)**2         # contribution from xp1
+        + (((1. - xp0)*dQp)*xp1_std)**2         # contribution from xp1
     )
 
     LLI_std = inv_std / inv[0]
@@ -129,7 +131,7 @@ def plot_lam_lli(
     deg_table: DegModeTable,
     x_col: str | None = None,
     std: bool = False,
-    return_axs: bool = False,
+    return_axs: bool = True,
 ) -> np.ndarray[plt.Axes] | None:
     """
     Plot degradation modes.
@@ -158,7 +160,7 @@ def plot_lam_lli(
     --------
     ~ampworks.dqdv.DqdvFitter : Access to the fitting routines.
     ~ampworks.dqdv.DegModeTable : Table of calculated degradation modes.
-    ~ampworks.dqdv.calc_lam_lli : Calculate degradation modes before plottting.
+    ~ampworks.dqdv.calc_lam_lli : Calculate degradation modes before plotting.
 
     """
     from ampworks.utils import _ExitHandler

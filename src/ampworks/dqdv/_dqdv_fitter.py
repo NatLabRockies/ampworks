@@ -18,6 +18,9 @@ if TYPE_CHECKING:
     from ampworks.dqdv import DqdvFitResult
 
 
+# fmt: off
+
+
 class DqdvFitter:
 
     def __init__(
@@ -81,9 +84,10 @@ class DqdvFitter:
         """
         The negative electrode dataframe.
 
-        Columns must include 'Ah' for capacity and 'Volts' for the half-cell
-        voltage. All 'Ah' values must be positive, and there must be a zero
-        reference somewhere in the column.
+        Columns must include 'SOC' for state of charge and 'Volts' for the
+        half-cell voltage. 'SOC' should be between 0 and 1 normalized values
+        from the half-cell capacity data. The dataframe should only be one
+        single charge or discharge curve, not a full nor multiple cycles.
 
         """
         return self._neg
@@ -101,9 +105,10 @@ class DqdvFitter:
         """
         The positive electrode dataframe.
 
-        Columns must include 'Ah' for capacity and 'Volts' for the half-cell
-        voltage. All 'Ah' values must be positive, and there must be a zero
-        reference somewhere in the column.
+        Columns must include 'SOC' for state of charge and 'Volts' for the
+        half-cell voltage. 'SOC' should be between 0 and 1 normalized values
+        from the half-cell capacity data. The dataframe should only be one
+        single charge or discharge curve, not a full nor multiple cycles.
 
         """
         return self._pos
@@ -121,9 +126,15 @@ class DqdvFitter:
         """
         The full cell dataframe.
 
-        Columns must include 'Ah' for capacity and 'Volts' for the full-cell
-        voltage. All 'Ah' values must be positive, and there must be a zero
-        reference somewhere in the column.
+        The full cell dataframe should include 'Ah', 'SOC', and 'Volts' columns.
+        'SOC' should be between 0 and 1 normalized values from the full-cell
+        capacity data. The dataframe should only be a single charge or discharge
+        curve, not a full nor multiple cycles. Only the max 'Ah' value is taken
+        from that column, which is stored for LAM/LLI calculations. It is left
+        to the user to ensure the 'Ah' column is representative of the full-cell
+        capacity for the uploaded cycle and that the values are positive so the
+        maximum value represents the max capacity regardless of the direction
+        (i.e., charge or discharge).
 
         """
         return self._cell
@@ -216,9 +227,9 @@ class DqdvFitter:
         full cell. Values returned by all fitting routines are consistent with
         this orientation, and users can access the voltage windows of individual
         electrode potentials by passing the appropriate sections of the fitted
-        x0/x1 values. For example, use `get_ocv(fit_result.x[0:2])` for the
-        negative electrode and `get_ocv(fit_result[2:4])` for the positive
-        electrode.
+        x0/x1 values. For example, use `get_ocv('neg', fit_result.x[0:2])` for
+        the negative electrode and `get_ocv('pos', fit_result.x[2:4])` for the
+        positive electrode.
 
         """
         from ampworks._checks import _check_literal
@@ -288,7 +299,7 @@ class DqdvFitter:
 
         Returns
         -------
-        dvdq : np.ndarray
+        dqdv : np.ndarray
             Evaluated dqdv values.
 
         Raises
@@ -335,7 +346,7 @@ class DqdvFitter:
 
         self._check_initialized('err_terms')
 
-        params = np.asarray(params)
+        params = np.array(params, dtype=float)
         params[:4] = np.clip(params[:4], 0., 1.)
 
         if params.size == 5:
@@ -380,10 +391,10 @@ class DqdvFitter:
 
         return errs
 
-    def grid_search(self, Nx: int) -> dict:
+    def grid_search(self, Nx: int) -> DqdvFitResult:
         """
         Determine the minimum error by evaluating parameter sets taken from
-        intersections of a coarse grid. Parameter sets where either x0 < x1
+        intersections of a coarse grid. Parameter sets where either x0 >= x1
         are ignored.
 
         Parameters
@@ -506,20 +517,21 @@ class DqdvFitter:
 
         self._check_initialized('constrained_fit')
 
-        x0 = np.asarray(x0, dtype=float)
+        x0 = np.array(x0, dtype=float)
         eps = np.finfo(x0.dtype).eps
 
         # check and build bounds
-        if isinstance(bounds, Real):
+        if isinstance(bounds, Real) and not isinstance(bounds, bool):
             bounds = [bounds]*4
-        elif isinstance(bounds, Iterable) and isinstance(bounds[0], Real):
-            bounds = np.asarray(bounds, dtype=float)
-        else:
+        elif isinstance(bounds, str):
             raise TypeError("'bounds' should be a float or list[float].")
-
-        if len(bounds) != 4:
+        elif isinstance(bounds, Iterable) and len(bounds) != 4:
             raise ValueError("'bounds' must have length 4.")
 
+        if not all(isinstance(x, Real) for x in bounds):
+            raise TypeError("Elements in 'bounds' must be type float.")
+
+        bounds = np.array(bounds, dtype=float)
         errs = self.err_terms(x0)
 
         iR0 = (errs['volt_fit'] - errs['volt_data']).mean()
@@ -546,8 +558,8 @@ class DqdvFitter:
         bounds = [(L, U) for L, U in zip(lower, upper)]
 
         # constrain each x0 < x1
-        constr_neg = opt.LinearConstraint([[1, -1, 0, 0, 0]], -np.inf, 0.)
-        constr_pos = opt.LinearConstraint([[0, 0, 1, -1, 0]], -np.inf, 0.)
+        constr_neg = opt.LinearConstraint([[1, -1, 0, 0, 0]], -np.inf, -1e-3)
+        constr_pos = opt.LinearConstraint([[0, 0, 1, -1, 0]], -np.inf, -1e-3)
 
         constraints = [constr_neg, constr_pos]
 
@@ -556,13 +568,17 @@ class DqdvFitter:
             'maxiter': maxiter,
         }
 
-        warnings.filterwarnings('ignore', category=UserWarning)
+        with warnings.catch_warnings():
+            warnings.filterwarnings('ignore', category=UserWarning)
 
-        opt_result = opt.minimize(self._err_func, x0, method='trust-constr',
-                                  bounds=bounds, constraints=constraints,
-                                  options=options)
-
-        warnings.filterwarnings('default')
+            opt_result = opt.minimize(
+                self._err_func,
+                x0,
+                method='trust-constr',
+                bounds=bounds,
+                constraints=constraints,
+                options=options,
+            )
 
         # Use Hessian to approximate variance. Requires SSR error function.
         # An added diagonal scaling stabilizes inversion (avoids non-singular).
@@ -595,7 +611,7 @@ class DqdvFitter:
             cov = np.linalg.inv(opt_result.hess + scale*np.eye(size))
             std = np.sqrt(0.5*np.abs(np.diag(cov)))
         except Exception:  # pragma: no cover
-            std = None
+            std = np.repeat(np.nan, 5)
 
         if 'voltage' not in self.cost_terms:
             opt_result.x[-1] = 0.
@@ -623,7 +639,7 @@ class DqdvFitter:
     def plot(
         self,
         params: npt.ArrayLike,
-        return_axs: bool = False,
+        return_axs: bool = True,
     ) -> list[plt.Axes] | None:
         """
         Plot the model fit vs. data.

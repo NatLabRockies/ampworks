@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, TYPE_CHECKING
+from typing import Literal, Self, TYPE_CHECKING
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -9,9 +9,10 @@ from scipy.interpolate import make_splrep
 from scipy.integrate import cumulative_trapezoid
 
 if TYPE_CHECKING:
-    from typing import Self
     import ampworks as amp
     import numpy.typing as npt
+
+# fmt: off
 
 CapacityMethod = Literal['auto', 'provided', 'integrated']
 
@@ -324,7 +325,7 @@ class DqdvSpline:
 
         Returns
         -------
-        dvdq : ArrayLike
+        dqdv : ArrayLike
             dQdV values corresponding to the given SOC values. The output units
             are 1/Volts instead of Ah/Volts, since splines are fit using SOC.
 

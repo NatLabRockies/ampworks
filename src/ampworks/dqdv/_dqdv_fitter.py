@@ -130,7 +130,7 @@ class DqdvFitter:
         'SOC' should be between 0 and 1 normalized values from the full-cell
         capacity data. The dataframe should only be a single charge or discharge
         curve, not a full nor multiple cycles. Only the max 'Ah' value is taken
-        from that column, which is stored for LAM/LLI calculations. IT is left
+        from that column, which is stored for LAM/LLI calculations. It is left
         to the user to ensure the 'Ah' column is representative of the full-cell
         capacity for the uploaded cycle and that the values are positive so the
         maximum value represents the max capacity regardless of the direction
